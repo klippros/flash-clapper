@@ -1,6 +1,5 @@
 import { Box } from '@chakra-ui/react'
 import type { RefObject } from 'react'
-import { videoPreviewMaxWidth } from '../layout'
 
 export interface VideoPreviewProps {
   videoRef: RefObject<HTMLVideoElement | null>
@@ -15,7 +14,6 @@ export const VideoPreview = ({ videoRef }: VideoPreviewProps) => (
     bg="black"
     aspectRatio="16 / 9"
     w="full"
-    maxW={videoPreviewMaxWidth}
     mx="auto"
   >
     <video

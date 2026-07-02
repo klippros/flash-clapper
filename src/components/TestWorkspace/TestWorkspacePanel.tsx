@@ -41,7 +41,7 @@ export const TestWorkspacePanel = ({
   return (
     <Stack gap={5}>
       <Flex direction={{ base: 'column', sm: 'row' }} gap={4} align="flex-start">
-        <Box flexShrink={0} alignSelf="flex-start">
+        <Box flex={{ base: 'none', sm: '0 1 50%' }} maxW="50%" w="full" alignSelf="flex-start">
           <VideoPreview videoRef={videoRef} />
         </Box>
 
