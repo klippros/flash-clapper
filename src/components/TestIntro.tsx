@@ -64,8 +64,15 @@ export const TestIntro = ({ media, onContinue }: TestIntroProps) => {
 
   return (
     <Stack gap={8} maxW="720px" w="full" mx="auto">
-      <Stack gap={3} textAlign="center">
-        <Heading as="h1" size="2xl" color="white" fontFamily="Archivo Black, sans-serif">
+      <Stack gap={4} textAlign="center">
+        <Heading
+          as="h1"
+          color="white"
+          fontFamily="Archivo Black, sans-serif"
+          fontSize={{ base: '2.75rem', sm: '3.5rem', md: '4.5rem' }}
+          lineHeight="1.05"
+          letterSpacing="-0.02em"
+        >
           One click latency testing
         </Heading>
         <Text color="whiteAlpha.800" fontSize="md" lineHeight="1.65" textAlign="left">

@@ -10,7 +10,13 @@ import { AboutPage } from './routes/AboutPage'
 import { TestPage } from './routes/TestPage'
 
 export const App = () => (
-  <Box display="flex" flexDirection="column" h="100dvh" overflow="hidden" position="relative">
+  <Box
+    display="grid"
+    gridTemplateRows="auto 1fr auto"
+    h="100dvh"
+    overflow="hidden"
+    position="relative"
+  >
     <Box as="header" flexShrink={0} position="relative" zIndex={1}>
       <ContentContainer>
         <Box py={4}>
@@ -48,7 +54,6 @@ export const App = () => (
 
     <Flex
       as="main"
-      flex="1"
       minH={0}
       position="relative"
       zIndex={1}
