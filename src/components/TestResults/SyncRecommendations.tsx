@@ -23,10 +23,12 @@ export const SyncRecommendations = ({ recommendations }: SyncRecommendationsProp
         <Heading as="h2" size="md" color="white" fontFamily="Archivo Black, sans-serif">
           Streaming sync
         </Heading>
-        <Text color="whiteAlpha.700" fontSize="sm" lineHeight="1.55">
-          Your screen flash is the timing reference. Apply these offsets so your webcam and
-          microphone line up with what viewers see on stream.
-        </Text>
+
+        {confidenceNote !== null && (
+          <Text color="yellow.300" fontSize="sm" lineHeight="1.55">
+            {confidenceNote}
+          </Text>
+        )}
       </Stack>
 
       <Box
@@ -82,12 +84,6 @@ export const SyncRecommendations = ({ recommendations }: SyncRecommendationsProp
           microphone input.
         </Text>
       </Stack>
-
-      {confidenceNote !== null && (
-        <Text color="yellow.300" fontSize="sm" lineHeight="1.55">
-          {confidenceNote}
-        </Text>
-      )}
     </Stack>
   )
 }
