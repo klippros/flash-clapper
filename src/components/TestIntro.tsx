@@ -3,10 +3,13 @@ import { faComputerMouse, faMicrophone } from '@fortawesome/free-solid-svg-icons
 import { faLightbulb } from '@fortawesome/free-regular-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { ReactNode } from 'react'
+import { useEffect } from 'react'
+import type { useMediaDevices } from '../hooks/useMediaDevices'
 import { PrivacyCallout } from './PrivacyCallout'
 
 export interface TestIntroProps {
-  onStartSetup: () => void
+  media: ReturnType<typeof useMediaDevices>
+  onContinue: () => void
 }
 
 interface IntroTip {
@@ -50,50 +53,90 @@ const introTips: IntroTip[] = [
   },
 ]
 
-export const TestIntro = ({ onStartSetup }: TestIntroProps) => (
-  <Stack gap={8} maxW="720px" w="full" mx="auto">
-    <Stack gap={3} textAlign="center">
-      <Heading as="h1" size="2xl" color="white" fontFamily="Archivo Black, sans-serif">
-        One click latency testing
-      </Heading>
-      <Text color="whiteAlpha.800" fontSize="md" lineHeight="1.65" textAlign="left">
-        Flash Clapper measures how long your webcam and microphone take to react to a click of your
-        mouse, which flashes the screen white. For the best results, make sure you follow the steps
-        below.
-      </Text>
-    </Stack>
+export const TestIntro = ({ media, onContinue }: TestIntroProps) => {
+  const { permissionState, error, requestAccess } = media
 
-    <SimpleGrid columns={{ base: 1, sm: 2 }} gap={6}>
-      {introTips.map((tip) => (
-        <Stack
-          key={tip.title}
-          gap={3}
-          align="center"
-          textAlign="center"
-          borderWidth="1px"
-          borderColor="whiteAlpha.200"
-          borderRadius="lg"
-          bg="whiteAlpha.50"
-          px={4}
-          py={5}
-        >
-          {tip.icon}
-          <Heading as="h2" size="sm" color="white">
-            {tip.title}
-          </Heading>
-          <Text color="whiteAlpha.800" fontSize="sm" lineHeight="1.55" textAlign="left">
-            {tip.description}
-          </Text>
+  useEffect(() => {
+    if (permissionState === 'granted') {
+      onContinue()
+    }
+  }, [onContinue, permissionState])
+
+  return (
+    <Stack gap={8} maxW="720px" w="full" mx="auto">
+      <Stack gap={3} textAlign="center">
+        <Heading as="h1" size="2xl" color="white" fontFamily="Archivo Black, sans-serif">
+          One click latency testing
+        </Heading>
+        <Text color="whiteAlpha.800" fontSize="md" lineHeight="1.65" textAlign="left">
+          Flash Clapper measures how long your webcam and microphone take to react to a click of
+          your mouse, which flashes the screen white. For the best results, make sure you follow the
+          steps below.
+        </Text>
+      </Stack>
+
+      <SimpleGrid columns={{ base: 1, sm: 2 }} gap={6}>
+        {introTips.map((tip) => (
+          <Stack
+            key={tip.title}
+            gap={3}
+            align="center"
+            textAlign="center"
+            borderWidth="1px"
+            borderColor="whiteAlpha.200"
+            borderRadius="lg"
+            bg="whiteAlpha.50"
+            px={4}
+            py={5}
+          >
+            {tip.icon}
+            <Heading as="h2" size="sm" color="white">
+              {tip.title}
+            </Heading>
+            <Text color="whiteAlpha.800" fontSize="sm" lineHeight="1.55" textAlign="left">
+              {tip.description}
+            </Text>
+          </Stack>
+        ))}
+      </SimpleGrid>
+
+      <PrivacyCallout variant="compact" />
+
+      {permissionState === 'idle' && (
+        <Flex justify="center">
+          <Button variant="emphasis" size="lg" onClick={() => void requestAccess()}>
+            Allow camera and microphone
+          </Button>
+        </Flex>
+      )}
+
+      {permissionState === 'requesting' && (
+        <Text color="whiteAlpha.700" fontSize="sm" textAlign="center">
+          Waiting for permission…
+        </Text>
+      )}
+
+      {permissionState === 'denied' && (
+        <Stack gap={3}>
+          <Box
+            borderWidth="1px"
+            borderColor="red.400"
+            borderRadius="lg"
+            bg="whiteAlpha.50"
+            px={4}
+            py={3}
+          >
+            <Text color="whiteAlpha.900" fontSize="sm" lineHeight="1.55">
+              {error}
+            </Text>
+          </Box>
+          <Flex justify="center">
+            <Button variant="emphasis" onClick={() => void requestAccess()}>
+              Try again
+            </Button>
+          </Flex>
         </Stack>
-      ))}
-    </SimpleGrid>
-
-    <PrivacyCallout variant="compact" />
-
-    <Flex justify="center">
-      <Button variant="cta" size="lg" onClick={onStartSetup}>
-        Start setup
-      </Button>
-    </Flex>
-  </Stack>
-)
+      )}
+    </Stack>
+  )
+}

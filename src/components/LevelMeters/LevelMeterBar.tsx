@@ -1,70 +1,96 @@
-import { Box, Flex, Text } from '@chakra-ui/react'
+import { Box } from '@chakra-ui/react'
 
 export interface LevelMeterBarProps {
   level: number
   recentPeak: number
   threshold?: number
-  showReadout?: boolean
+  /** Full-width gradient revealed up to the current level (brightness meter). */
+  zoneGradient?: string
 }
 
 const clampPercent = (value: number) => Math.min(100, Math.max(0, value))
+
+const markerPosition = (percent: number) => {
+  if (percent >= 100) {
+    return { right: '0', left: undefined, transform: undefined }
+  }
+
+  if (percent <= 0) {
+    return { left: '0', right: undefined, transform: undefined }
+  }
+
+  return { left: `${percent}%`, right: undefined, transform: 'translateX(-50%)' }
+}
+
+const MeterMarker = ({
+  percent,
+  color,
+  zIndex,
+}: {
+  percent: number
+  color: string
+  zIndex: number
+}) => {
+  const position = markerPosition(percent)
+
+  return (
+    <Box
+      position="absolute"
+      top={0}
+      left={position.left}
+      right={position.right}
+      w="2px"
+      h="full"
+      bg={color}
+      transform={position.transform}
+      boxShadow={color === 'white' ? '0 0 6px rgba(255,255,255,0.8)' : undefined}
+      zIndex={zIndex}
+      pointerEvents="none"
+    />
+  )
+}
 
 export const LevelMeterBar = ({
   level,
   recentPeak,
   threshold,
-  showReadout = true,
+  zoneGradient,
 }: LevelMeterBarProps) => {
   const levelPercent = clampPercent(level)
   const peakPercent = clampPercent(recentPeak)
   const thresholdPercent = threshold === undefined ? undefined : clampPercent(threshold)
+  const hasZoneGradient = zoneGradient !== undefined
 
   return (
-    <Box w="full">
-      <Box position="relative" h="1.5rem" borderRadius="full" overflow="hidden" bg="whiteAlpha.100">
-        <Box
-          position="absolute"
-          top={0}
-          left={0}
-          h="full"
-          w={`${levelPercent}%`}
-          bg="whiteAlpha.800"
-          borderRadius="full"
-          transition="width 0.05s linear"
-        />
-        <Box
-          position="absolute"
-          top={0}
-          left={`${peakPercent}%`}
-          w="2px"
-          h="full"
-          bg="white"
-          transform="translateX(-50%)"
-          boxShadow="0 0 6px rgba(255,255,255,0.8)"
-          zIndex={2}
-        />
-        {thresholdPercent !== undefined && (
+    <Box position="relative" h="1.25rem" w="full">
+      <Box position="relative" h="full" borderRadius="full" overflow="hidden">
+        <Box h="full" bg="whiteAlpha.100" />
+        {hasZoneGradient ? (
+          <Box
+            position="absolute"
+            inset={0}
+            zIndex={1}
+            style={{
+              background: zoneGradient,
+              clipPath: `inset(0 ${100 - levelPercent}% 0 0 round 9999px)`,
+            }}
+          />
+        ) : (
           <Box
             position="absolute"
             top={0}
-            left={`${thresholdPercent}%`}
-            w="2px"
+            left={0}
             h="full"
-            bg="yellow.300"
-            transform="translateX(-50%)"
-            zIndex={3}
+            w={`${levelPercent}%`}
+            bg="whiteAlpha.800"
+            borderRadius="full"
+            zIndex={1}
           />
         )}
       </Box>
-      {showReadout && (
-        <Flex justify="space-between" mt={1}>
-          <Text fontSize="xs" color="whiteAlpha.600">
-            {Math.round(levelPercent)}
-          </Text>
-          <Text fontSize="xs" color="whiteAlpha.600">
-            peak {Math.round(peakPercent)}
-          </Text>
-        </Flex>
+      <MeterMarker percent={peakPercent} color="white" zIndex={2} />
+      {thresholdPercent !== undefined && (
+        <MeterMarker percent={thresholdPercent} color="yellow.300" zIndex={3} />
       )}
     </Box>
   )

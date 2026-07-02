@@ -4,10 +4,10 @@ import {
   BASELINE_FRAME_COUNT,
   computeFrameLuminance,
   getEnvironmentZone,
-  median,
   SAMPLE_HEIGHT,
   SAMPLE_WIDTH,
 } from '../lib/brightness'
+import { median } from '../lib/stats'
 import type { EnvironmentZone } from '../lib/brightness'
 import { createPeakHold } from '../lib/peakHold'
 

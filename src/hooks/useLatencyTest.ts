@@ -1,19 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { RefObject } from 'react'
-import { getPeakAudioLevel } from '../lib/audio'
 import {
   BASELINE_FRAME_COUNT,
-  BRIGHTNESS_SPIKE_DELTA,
-  median,
   sampleVideoBrightness,
   SAMPLE_HEIGHT,
   SAMPLE_WIDTH,
 } from '../lib/brightness'
+import { median } from '../lib/stats'
+import { beginLatencyDetection, FLASH_MIN_DURATION_MS } from '../lib/latencyDetection'
+import type { FinishLatencyTest } from '../lib/latencyDetection'
 import { now } from '../lib/timing'
 import type { LatencyTestMeasurement, LatencyTestPhase } from '../types/latency'
-
-const DETECTION_TIMEOUT_MS = 2000
-const FLASH_MIN_DURATION_MS = 100
 
 export interface UseLatencyTestOptions {
   stream: MediaStream | null
@@ -40,18 +37,10 @@ export const useLatencyTest = ({
   const analyserRef = useRef<AnalyserNode | null>(null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const contextRef = useRef<CanvasRenderingContext2D | null>(null)
-  const detectionFrameRef = useRef(0)
+  const detectionFrameId = useMemo(() => ({ id: 0 }), [])
   const isDetectingRef = useRef(false)
   const detectionTimeoutRef = useRef(0)
-  const finishTestRef = useRef<
-    | ((
-        startTime: number,
-        videoLatencyMs: number | null,
-        audioLatencyMs: number | null,
-        timedOut: boolean,
-      ) => void)
-    | null
-  >(null)
+  const finishTestRef = useRef<FinishLatencyTest | null>(null)
 
   const setPhaseSafe = useCallback((nextPhase: LatencyTestPhase) => {
     phaseRef.current = nextPhase
@@ -59,14 +48,14 @@ export const useLatencyTest = ({
   }, [])
 
   const reset = useCallback(() => {
-    cancelAnimationFrame(detectionFrameRef.current)
+    cancelAnimationFrame(detectionFrameId.id)
     window.clearTimeout(detectionTimeoutRef.current)
     isDetectingRef.current = false
     setFlashVisible(false)
     setResult(null)
     setErrorMessage(null)
     setPhaseSafe('idle')
-  }, [setPhaseSafe])
+  }, [detectionFrameId, setPhaseSafe])
 
   useEffect(() => {
     if (!active || stream === null) {
@@ -100,6 +89,8 @@ export const useLatencyTest = ({
       analyserRef.current = analyser
     }
 
+    const audioContext = audioContextRef.current
+
     const monitorBaseline = () => {
       if (phaseRef.current !== 'idle' && phaseRef.current !== 'armed') {
         monitorFrameId = requestAnimationFrame(monitorBaseline)
@@ -131,15 +122,15 @@ export const useLatencyTest = ({
 
     return () => {
       cancelAnimationFrame(monitorFrameId)
-      cancelAnimationFrame(detectionFrameRef.current)
+      cancelAnimationFrame(detectionFrameId.id)
       source?.disconnect()
-      void audioContextRef.current?.close()
+      void audioContext?.close()
       audioContextRef.current = null
       analyserRef.current = null
       canvasRef.current = null
       contextRef.current = null
     }
-  }, [active, reset, stream, videoRef])
+  }, [active, detectionFrameId, reset, stream, videoRef])
 
   const finishTest = useCallback(
     (
@@ -153,7 +144,7 @@ export const useLatencyTest = ({
       }
 
       isDetectingRef.current = false
-      cancelAnimationFrame(detectionFrameRef.current)
+      cancelAnimationFrame(detectionFrameId.id)
       window.clearTimeout(detectionTimeoutRef.current)
 
       const hideFlash = () => {
@@ -189,26 +180,46 @@ export const useLatencyTest = ({
 
       window.setTimeout(hideFlash, FLASH_MIN_DURATION_MS - elapsed)
     },
-    [setPhaseSafe],
+    [detectionFrameId, setPhaseSafe],
   )
 
   finishTestRef.current = finishTest
 
-  const armTest = useCallback(async () => {
-    if (phaseRef.current !== 'idle' || stream === null) {
-      return
-    }
+  const armTest = useCallback(
+    async (options?: { fromResult?: boolean }) => {
+      if (stream === null) {
+        return
+      }
 
-    const audioContext = audioContextRef.current
+      const fromResult = options?.fromResult === true
 
-    if (audioContext !== null && audioContext.state === 'suspended') {
-      await audioContext.resume()
-    }
+      if (fromResult) {
+        if (phaseRef.current !== 'complete' && phaseRef.current !== 'failed') {
+          return
+        }
 
-    setResult(null)
-    setErrorMessage(null)
-    setPhaseSafe('armed')
-  }, [setPhaseSafe, stream])
+        cancelAnimationFrame(detectionFrameId.id)
+        window.clearTimeout(detectionTimeoutRef.current)
+        isDetectingRef.current = false
+        setFlashVisible(false)
+      } else if (phaseRef.current !== 'idle') {
+        return
+      }
+
+      const audioContext = audioContextRef.current
+
+      if (audioContext !== null && audioContext.state === 'suspended') {
+        await audioContext.resume()
+      }
+
+      setResult(null)
+      setErrorMessage(null)
+      setPhaseSafe('armed')
+    },
+    [detectionFrameId, setPhaseSafe, stream],
+  )
+
+  const startAnotherTest = useCallback(() => armTest({ fromResult: true }), [armTest])
 
   useEffect(() => {
     if (!active || phase !== 'armed') {
@@ -225,58 +236,21 @@ export const useLatencyTest = ({
       setFlashVisible(true)
       isDetectingRef.current = true
 
-      const startTime = now()
-      const baseline = baselineRef.current
-      const brightnessThreshold = baseline + BRIGHTNESS_SPIKE_DELTA
-      let videoLatencyMs: number | null = null
-      let audioLatencyMs: number | null = null
-
-      const timeoutId = window.setTimeout(() => {
-        if (!isDetectingRef.current) {
-          return
-        }
-
-        finishTestRef.current?.(startTime, videoLatencyMs, audioLatencyMs, true)
-      }, DETECTION_TIMEOUT_MS)
-      detectionTimeoutRef.current = timeoutId
-
-      const detect = () => {
-        if (!isDetectingRef.current) {
-          return
-        }
-
-        const video = videoRef.current
-        const sampleContext = contextRef.current
-        const analyser = analyserRef.current
-        const currentTime = now()
-
-        if (videoLatencyMs === null && video !== null && sampleContext !== null) {
-          const brightness = sampleVideoBrightness(video, sampleContext)
-
-          if (brightness !== null && brightness >= brightnessThreshold) {
-            videoLatencyMs = currentTime - startTime
-          }
-        }
-
-        if (audioLatencyMs === null && analyser !== null) {
-          const level = getPeakAudioLevel(analyser)
-
-          if (level > micThreshold) {
-            audioLatencyMs = currentTime - startTime
-          }
-        }
-
-        if (videoLatencyMs !== null && audioLatencyMs !== null) {
-          window.clearTimeout(timeoutId)
-          detectionTimeoutRef.current = 0
-          finishTestRef.current?.(startTime, videoLatencyMs, audioLatencyMs, false)
-          return
-        }
-
-        detectionFrameRef.current = requestAnimationFrame(detect)
-      }
-
-      detectionFrameRef.current = requestAnimationFrame(detect)
+      beginLatencyDetection(
+        {
+          videoRef,
+          contextRef,
+          analyserRef,
+          isDetectingRef,
+          detectionFrameId,
+          detectionTimeoutRef,
+        },
+        micThreshold,
+        baselineRef.current,
+        (startTime, videoLatencyMs, audioLatencyMs, timedOut) => {
+          finishTestRef.current?.(startTime, videoLatencyMs, audioLatencyMs, timedOut)
+        },
+      )
     }
 
     window.addEventListener('mousedown', handleMouseDown)
@@ -284,7 +258,7 @@ export const useLatencyTest = ({
     return () => {
       window.removeEventListener('mousedown', handleMouseDown)
     }
-  }, [active, micThreshold, phase, setPhaseSafe, videoRef])
+  }, [active, detectionFrameId, micThreshold, phase, setPhaseSafe, videoRef])
 
   return {
     phase,
@@ -292,6 +266,6 @@ export const useLatencyTest = ({
     result,
     errorMessage,
     armTest,
-    reset,
+    startAnotherTest,
   }
 }

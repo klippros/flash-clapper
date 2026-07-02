@@ -1,6 +1,8 @@
-import { Box, Flex, Stack, Text } from '@chakra-ui/react'
+import { Stack, Text } from '@chakra-ui/react'
 import type { EnvironmentZone } from '../../lib/brightness'
+import { brightnessZoneGradient } from '../../lib/meterZones'
 import { LevelMeterBar } from './LevelMeterBar'
+import { MeterLabelRow } from './MeterLabelRow'
 
 export interface BrightnessMeterProps {
   brightness: number
@@ -8,54 +10,32 @@ export interface BrightnessMeterProps {
   environmentZone: EnvironmentZone
 }
 
-const zoneLabels: Record<EnvironmentZone, string> = {
+const zoneHints: Record<EnvironmentZone, string> = {
   perfect: 'Perfect — dark room',
   ok: 'OK — flash should still be visible',
   bad: 'Too bright — darken your room for best results',
 }
 
-const zones = [
-  { id: 'perfect' as const, width: '15%', label: 'Perfect', color: 'green.400' },
-  { id: 'ok' as const, width: '20%', label: 'OK', color: 'yellow.400' },
-  { id: 'bad' as const, width: '65%', label: 'Bad', color: 'red.400' },
-]
+const zoneHintColors: Record<EnvironmentZone, string> = {
+  perfect: 'green.300',
+  ok: 'whiteAlpha.700',
+  bad: 'red.300',
+}
 
 export const BrightnessMeter = ({
   brightness,
   recentPeak,
   environmentZone,
 }: BrightnessMeterProps) => (
-  <Stack gap={2}>
-    <Text color="whiteAlpha.800" fontSize="sm" fontWeight={600}>
-      Camera brightness
-    </Text>
-    <LevelMeterBar level={brightness} recentPeak={recentPeak} />
-    <Box>
-      <Flex h="0.5rem" borderRadius="full" overflow="hidden">
-        {zones.map((zone) => (
-          <Box key={zone.id} w={zone.width} h="full" bg={zone.color} opacity={0.85} />
-        ))}
-      </Flex>
-      <Flex mt={1}>
-        {zones.map((zone) => (
-          <Box
-            key={zone.id}
-            w={zone.width}
-            fontSize="xs"
-            color={environmentZone === zone.id ? 'white' : 'whiteAlpha.600'}
-            fontWeight={environmentZone === zone.id ? 600 : 400}
-          >
-            {zone.label}
-          </Box>
-        ))}
-      </Flex>
-    </Box>
-    <Text
-      fontSize="xs"
-      color={environmentZone === 'bad' ? 'red.300' : 'whiteAlpha.700'}
-      lineHeight="1.5"
-    >
-      {zoneLabels[environmentZone]}
+  <Stack gap={1}>
+    <MeterLabelRow label="Camera brightness" value={brightness} />
+    <LevelMeterBar
+      level={brightness}
+      recentPeak={recentPeak}
+      zoneGradient={brightnessZoneGradient}
+    />
+    <Text fontSize="xs" color={zoneHintColors[environmentZone]} lineHeight="1.4" minH="1.05rem">
+      {zoneHints[environmentZone]}
     </Text>
   </Stack>
 )

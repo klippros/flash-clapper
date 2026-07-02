@@ -1,5 +1,6 @@
-import { Stack, Text } from '@chakra-ui/react'
+import { Stack } from '@chakra-ui/react'
 import { LevelMeterBar } from './LevelMeterBar'
+import { MeterLabelRow } from './MeterLabelRow'
 
 export interface AudioLevelMeterProps {
   level: number
@@ -8,10 +9,8 @@ export interface AudioLevelMeterProps {
 }
 
 export const AudioLevelMeter = ({ level, recentPeak, threshold }: AudioLevelMeterProps) => (
-  <Stack gap={2}>
-    <Text color="whiteAlpha.800" fontSize="sm" fontWeight={600}>
-      Microphone level
-    </Text>
+  <Stack gap={1}>
+    <MeterLabelRow label="Microphone level" value={level} />
     <LevelMeterBar level={level} recentPeak={recentPeak} threshold={threshold} />
   </Stack>
 )
