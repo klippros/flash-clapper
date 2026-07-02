@@ -1,0 +1,99 @@
+import { Box, Button, Flex, Heading, HStack, SimpleGrid, Stack, Text } from '@chakra-ui/react'
+import { faComputerMouse, faMicrophone } from '@fortawesome/free-solid-svg-icons'
+import { faLightbulb } from '@fortawesome/free-regular-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import type { ReactNode } from 'react'
+import { PrivacyCallout } from './PrivacyCallout'
+
+export interface TestIntroProps {
+  onStartSetup: () => void
+}
+
+interface IntroTip {
+  title: string
+  description: string
+  icon: ReactNode
+}
+
+const IntroTipIcon = ({ children }: { children: ReactNode }) => (
+  <Flex h="3.5rem" align="center" justify="center" color="white" fontSize="2.5rem" aria-hidden>
+    {children}
+  </Flex>
+)
+
+const introTips: IntroTip[] = [
+  {
+    title: 'Dark environment',
+    description:
+      'Be in a dark room so the white screen flash clearly illuminates your camera feed.',
+    icon: (
+      <IntroTipIcon>
+        <FontAwesomeIcon icon={faLightbulb} />
+      </IntroTipIcon>
+    ),
+  },
+  {
+    title: 'Click near the mic',
+    description: 'Click your mouse close to the microphone so the click is picked up clearly.',
+    icon: (
+      <IntroTipIcon>
+        <HStack gap={1} align="flex-end">
+          <Box fontSize="2rem" transform="translateX(4px)">
+            <FontAwesomeIcon icon={faComputerMouse} />
+          </Box>
+          <Box fontSize="2.5rem">
+            <FontAwesomeIcon icon={faMicrophone} />
+          </Box>
+        </HStack>
+      </IntroTipIcon>
+    ),
+  },
+]
+
+export const TestIntro = ({ onStartSetup }: TestIntroProps) => (
+  <Stack gap={8} maxW="720px" w="full" mx="auto">
+    <Stack gap={3} textAlign="center">
+      <Heading as="h1" size="2xl" color="white" fontFamily="Archivo Black, sans-serif">
+        One click latency testing
+      </Heading>
+      <Text color="whiteAlpha.800" fontSize="md" lineHeight="1.65" textAlign="left">
+        Flash Clapper measures how long your webcam and microphone take to react to a click of your
+        mouse, which flashes the screen white. For the best results, make sure you follow the steps
+        below.
+      </Text>
+    </Stack>
+
+    <SimpleGrid columns={{ base: 1, sm: 2 }} gap={6}>
+      {introTips.map((tip) => (
+        <Stack
+          key={tip.title}
+          gap={3}
+          align="center"
+          textAlign="center"
+          borderWidth="1px"
+          borderColor="whiteAlpha.200"
+          borderRadius="lg"
+          bg="whiteAlpha.50"
+          px={4}
+          py={5}
+        >
+          {tip.icon}
+          <Heading as="h2" size="sm" color="white">
+            {tip.title}
+          </Heading>
+          <Text color="whiteAlpha.800" fontSize="sm" lineHeight="1.55" textAlign="left">
+            {tip.description}
+          </Text>
+        </Stack>
+      ))}
+    </SimpleGrid>
+
+    <PrivacyCallout variant="compact" />
+
+    <Flex justify="center">
+      <Button variant="cta" size="lg" onClick={onStartSetup}>
+        Start setup
+      </Button>
+    </Flex>
+  </Stack>
+)

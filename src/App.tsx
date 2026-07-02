@@ -55,7 +55,7 @@ export const App = () => (
       overflowY="auto"
       className="hide-scrollbar"
     >
-      <Box w="full">
+      <Box w="full" minH="100%">
         <Routes>
           <Route path="/" element={<TestPage />} />
           <Route path="/about" element={<AboutPage />} />
