@@ -3,6 +3,7 @@ import type { ChangeEvent } from 'react'
 import { useEffect, useRef } from 'react'
 import type { useMediaDevices } from '../hooks/useMediaDevices'
 import { PrivacyCallout } from './PrivacyCallout'
+import { VideoPreview } from './VideoPreview'
 
 export interface DeviceSetupProps {
   media: ReturnType<typeof useMediaDevices>
@@ -118,22 +119,7 @@ export const DeviceSetup = ({ media, onBack, onContinue }: DeviceSetupProps) => 
 
       {permissionState === 'granted' && (
         <Stack gap={6}>
-          <Box
-            overflow="hidden"
-            borderRadius="lg"
-            borderWidth="1px"
-            borderColor="whiteAlpha.200"
-            bg="black"
-            aspectRatio="16 / 9"
-          >
-            <video
-              ref={videoRef}
-              autoPlay
-              muted
-              playsInline
-              style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-            />
-          </Box>
+          <VideoPreview videoRef={videoRef} />
 
           <Stack gap={4}>
             <Stack gap={2}>
