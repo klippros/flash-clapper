@@ -1,3 +1,8 @@
+export const SAMPLE_WIDTH = 64
+export const SAMPLE_HEIGHT = 36
+export const BASELINE_FRAME_COUNT = 30
+export const BRIGHTNESS_SPIKE_DELTA = 10
+
 export const computeFrameLuminance = (imageData: ImageData): number => {
   const { data, width, height } = imageData
   const pixelCount = width * height
@@ -45,4 +50,17 @@ export const median = (values: number[]): number => {
   }
 
   return sorted[middle]
+}
+
+export const sampleVideoBrightness = (
+  video: HTMLVideoElement,
+  context: CanvasRenderingContext2D,
+): number | null => {
+  if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) {
+    return null
+  }
+
+  context.drawImage(video, 0, 0, SAMPLE_WIDTH, SAMPLE_HEIGHT)
+  const imageData = context.getImageData(0, 0, SAMPLE_WIDTH, SAMPLE_HEIGHT)
+  return computeFrameLuminance(imageData)
 }

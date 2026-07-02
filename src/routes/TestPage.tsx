@@ -1,8 +1,9 @@
-import { Box, Button, Flex, Stack, Text } from '@chakra-ui/react'
+import { Box, Flex } from '@chakra-ui/react'
 import { useState } from 'react'
 import { CalibrationPanel } from '../components/CalibrationPanel'
 import { ContentContainer } from '../components/ContentContainer'
 import { DeviceSetup } from '../components/DeviceSetup'
+import { LatencyTestPanel } from '../components/LatencyTestPanel'
 import { TestIntro } from '../components/TestIntro'
 import { useMediaDevices } from '../hooks/useMediaDevices'
 
@@ -53,19 +54,13 @@ export const TestPage = () => {
               />
             )}
             {step === 'testing' && (
-              <Stack gap={6} maxW="720px" w="full" mx="auto" textAlign="center">
-                <Text color="whiteAlpha.800" fontSize="lg">
-                  Latency tests coming in the next step.
-                </Text>
-                <Button
-                  variant="cancel"
-                  onClick={() => {
-                    setStep('calibration')
-                  }}
-                >
-                  Back
-                </Button>
-              </Stack>
+              <LatencyTestPanel
+                media={media}
+                micThreshold={micThreshold}
+                onBack={() => {
+                  setStep('calibration')
+                }}
+              />
             )}
           </Box>
         </ContentContainer>

@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react'
 import type { RefObject } from 'react'
-import { computeFrameLuminance, getEnvironmentZone, median } from '../lib/brightness'
+import {
+  BASELINE_FRAME_COUNT,
+  computeFrameLuminance,
+  getEnvironmentZone,
+  median,
+  SAMPLE_HEIGHT,
+  SAMPLE_WIDTH,
+} from '../lib/brightness'
 import type { EnvironmentZone } from '../lib/brightness'
 import { createPeakHold } from '../lib/peakHold'
-
-const SAMPLE_WIDTH = 64
-const SAMPLE_HEIGHT = 36
-const BASELINE_FRAME_COUNT = 30
 
 export interface UseBrightnessAnalyserOptions {
   videoRef: RefObject<HTMLVideoElement | null>
