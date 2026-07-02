@@ -15,7 +15,7 @@ export const TestSessionOverlay = ({ phase }: TestSessionOverlayProps) => {
       inset={0}
       zIndex={9999}
       bg={isDetecting ? 'white' : 'blackAlpha.800'}
-      pointerEvents="none"
+      pointerEvents="auto"
       display="flex"
       alignItems="center"
       justifyContent="center"
