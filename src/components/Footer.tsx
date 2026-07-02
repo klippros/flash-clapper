@@ -1,8 +1,9 @@
 import { Box, Flex, Link, Text } from '@chakra-ui/react'
+import { footerHeight } from '../layout'
 import { ContentContainer } from './ContentContainer'
 
 export const Footer = () => (
-  <Box as="footer" flexShrink={0} pt={2} pb={6}>
+  <Box as="footer" flexShrink={0} minH={footerHeight} pt={2} pb={6}>
     <ContentContainer>
       <Flex
         align="center"

@@ -40,6 +40,7 @@ export const useLatencyTest = ({
   const detectionFrameId = useMemo(() => ({ id: 0 }), [])
   const isDetectingRef = useRef(false)
   const detectionTimeoutRef = useRef(0)
+  const flashHideTimeoutRef = useRef(0)
   const finishTestRef = useRef<FinishLatencyTest | null>(null)
 
   const setPhaseSafe = useCallback((nextPhase: LatencyTestPhase) => {
@@ -50,6 +51,26 @@ export const useLatencyTest = ({
   const reset = useCallback(() => {
     cancelAnimationFrame(detectionFrameId.id)
     window.clearTimeout(detectionTimeoutRef.current)
+    window.clearTimeout(flashHideTimeoutRef.current)
+    detectionTimeoutRef.current = 0
+    flashHideTimeoutRef.current = 0
+    isDetectingRef.current = false
+    setFlashVisible(false)
+    setResult(null)
+    setErrorMessage(null)
+    setPhaseSafe('idle')
+  }, [detectionFrameId, setPhaseSafe])
+
+  const cancelTest = useCallback(() => {
+    if (phaseRef.current !== 'armed' && phaseRef.current !== 'detecting') {
+      return
+    }
+
+    cancelAnimationFrame(detectionFrameId.id)
+    window.clearTimeout(detectionTimeoutRef.current)
+    window.clearTimeout(flashHideTimeoutRef.current)
+    detectionTimeoutRef.current = 0
+    flashHideTimeoutRef.current = 0
     isDetectingRef.current = false
     setFlashVisible(false)
     setResult(null)
@@ -178,7 +199,7 @@ export const useLatencyTest = ({
         return
       }
 
-      window.setTimeout(hideFlash, FLASH_MIN_DURATION_MS - elapsed)
+      flashHideTimeoutRef.current = window.setTimeout(hideFlash, FLASH_MIN_DURATION_MS - elapsed)
     },
     [detectionFrameId, setPhaseSafe],
   )
@@ -209,7 +230,19 @@ export const useLatencyTest = ({
       const audioContext = audioContextRef.current
 
       if (audioContext !== null && audioContext.state === 'suspended') {
-        await audioContext.resume()
+        try {
+          await audioContext.resume()
+        } catch {
+          setErrorMessage('Audio could not start. Click "Start test" again.')
+          setPhaseSafe('idle')
+          return
+        }
+
+        if (audioContext.state === 'suspended') {
+          setErrorMessage('Audio could not start. Click "Start test" again.')
+          setPhaseSafe('idle')
+          return
+        }
       }
 
       setResult(null)
@@ -259,6 +292,27 @@ export const useLatencyTest = ({
       window.removeEventListener('mousedown', handleMouseDown)
     }
   }, [active, detectionFrameId, micThreshold, phase, setPhaseSafe, videoRef])
+
+  useEffect(() => {
+    if (!active || (phase !== 'armed' && phase !== 'detecting')) {
+      return undefined
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') {
+        return
+      }
+
+      event.preventDefault()
+      cancelTest()
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [active, cancelTest, phase])
 
   return {
     phase,

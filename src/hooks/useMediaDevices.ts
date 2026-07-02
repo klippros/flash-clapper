@@ -27,8 +27,28 @@ const toDeviceOptions = (devices: MediaDeviceInfo[], kind: MediaDeviceInfo['kind
       label: device.label || defaultDeviceLabel(kind, index),
     }))
 
+const getMissingDevicesMessage = (
+  cameras: MediaDeviceOption[],
+  microphones: MediaDeviceOption[],
+): string | null => {
+  if (cameras.length === 0 && microphones.length === 0) {
+    return 'No camera or microphone was found. Connect a device and try again.'
+  }
+
+  if (cameras.length === 0) {
+    return 'No camera was found. Connect a webcam and try again.'
+  }
+
+  if (microphones.length === 0) {
+    return 'No microphone was found. Connect a microphone and try again.'
+  }
+
+  return null
+}
+
 export const useMediaDevices = ({ active }: UseMediaDevicesOptions) => {
   const streamRef = useRef<MediaStream | null>(null)
+  const permissionStateRef = useRef<MediaPermissionState>('idle')
   const [permissionState, setPermissionState] = useState<MediaPermissionState>('idle')
   const [videoDevices, setVideoDevices] = useState<MediaDeviceOption[]>([])
   const [audioDevices, setAudioDevices] = useState<MediaDeviceOption[]>([])
@@ -38,8 +58,11 @@ export const useMediaDevices = ({ active }: UseMediaDevicesOptions) => {
   const [error, setError] = useState<string | null>(null)
   const [isPreviewReady, setIsPreviewReady] = useState(false)
 
+  permissionStateRef.current = permissionState
+
   const stopStream = useCallback(() => {
     streamRef.current?.getTracks().forEach((track) => {
+      track.onended = null
       track.stop()
     })
     streamRef.current = null
@@ -54,6 +77,24 @@ export const useMediaDevices = ({ active }: UseMediaDevicesOptions) => {
 
     setVideoDevices(cameras)
     setAudioDevices(microphones)
+
+    if (permissionStateRef.current === 'granted') {
+      const missingDevicesMessage = getMissingDevicesMessage(cameras, microphones)
+
+      if (missingDevicesMessage !== null) {
+        setError(missingDevicesMessage)
+      } else {
+        setError((current) => {
+          const missingDeviceMessages = [
+            'No camera or microphone was found. Connect a device and try again.',
+            'No camera was found. Connect a webcam and try again.',
+            'No microphone was found. Connect a microphone and try again.',
+          ]
+
+          return current !== null && missingDeviceMessages.includes(current) ? null : current
+        })
+      }
+    }
 
     setSelectedVideoDeviceId((current) => {
       if (current && cameras.some((device) => device.deviceId === current)) {
@@ -89,6 +130,17 @@ export const useMediaDevices = ({ active }: UseMediaDevicesOptions) => {
       setStream(nextStream)
       setPermissionState('granted')
       setError(null)
+
+      nextStream.getTracks().forEach((track) => {
+        track.onended = () => {
+          const message =
+            track.kind === 'video'
+              ? 'Your camera was disconnected. Reconnect it or choose another device.'
+              : 'Your microphone was disconnected. Reconnect it or choose another device.'
+          setError(message)
+          stopStream()
+        }
+      })
     },
     [stopStream],
   )
@@ -158,7 +210,9 @@ export const useMediaDevices = ({ active }: UseMediaDevicesOptions) => {
       try {
         await bindStream(selectedVideoDeviceId, selectedAudioDeviceId)
       } catch {
-        setError('Could not open the selected camera or microphone. Try another device.')
+        setError(
+          'Could not open the selected camera or microphone. It may have been unplugged — try another device.',
+        )
         stopStream()
       }
     }
@@ -184,10 +238,14 @@ export const useMediaDevices = ({ active }: UseMediaDevicesOptions) => {
 
   const canContinue =
     permissionState === 'granted' &&
+    videoDevices.length > 0 &&
+    audioDevices.length > 0 &&
     Boolean(selectedVideoDeviceId) &&
     Boolean(selectedAudioDeviceId) &&
     Boolean(stream) &&
     isPreviewReady
+
+  const hasRequiredDevices = videoDevices.length > 0 && audioDevices.length > 0
 
   return {
     permissionState,
@@ -199,7 +257,9 @@ export const useMediaDevices = ({ active }: UseMediaDevicesOptions) => {
     error,
     isPreviewReady,
     canContinue,
+    hasRequiredDevices,
     requestAccess,
+    refreshDevices,
     setSelectedVideoDeviceId,
     setSelectedAudioDeviceId,
     setIsPreviewReady,

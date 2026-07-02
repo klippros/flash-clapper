@@ -1,7 +1,7 @@
-import { Button, Box, Flex, Stack, Text } from '@chakra-ui/react'
+import { Box, Flex, Stack, Text } from '@chakra-ui/react'
 import type { ChangeEvent, RefObject } from 'react'
 import type { useMediaDevices } from '../../hooks/useMediaDevices'
-import type { LatencyTestMeasurement, LatencyTestPhase, TestResult } from '../../types/latency'
+import type { TestResult } from '../../types/latency'
 import { deviceSelectStyle } from '../deviceSelectStyle'
 import { AudioLevelMeter, BrightnessMeter, MicThresholdControl } from '../LevelMeters'
 import { TestResults } from '../TestResults/TestResults'
@@ -14,44 +14,8 @@ export interface TestWorkspacePanelProps {
   onMicThresholdChange: (threshold: number) => void
   brightness: { brightness: number; recentPeak: number; environmentZone: 'perfect' | 'ok' | 'bad' }
   audio: { level: number; recentPeak: number }
-  phase: LatencyTestPhase
-  result: LatencyTestMeasurement | null
-  errorMessage: string | null
-  isBusy: boolean
   testResults: TestResult[]
   onDeleteResult: (id: string) => void
-  onArmTest: () => void
-  onStartAnotherTest: () => void
-}
-
-const formatLatency = (value: number | null) => (value === null ? '—' : `${Math.round(value)} ms`)
-
-const getStatusText = (
-  phase: LatencyTestPhase,
-  result: LatencyTestMeasurement | null,
-  errorMessage: string | null,
-) => {
-  if (phase === 'idle') {
-    return 'Run a test, then click your mouse anywhere on screen.'
-  }
-
-  if (phase === 'armed') {
-    return 'Click your mouse now.'
-  }
-
-  if (phase === 'detecting') {
-    return 'Detecting spikes…'
-  }
-
-  if (result === null) {
-    return null
-  }
-
-  if (phase === 'complete') {
-    return `Last test — video ${formatLatency(result.videoLatencyMs)}, audio ${formatLatency(result.audioLatencyMs)}`
-  }
-
-  return errorMessage ?? 'Test incomplete.'
 }
 
 export const TestWorkspacePanel = ({
@@ -61,14 +25,8 @@ export const TestWorkspacePanel = ({
   onMicThresholdChange,
   brightness,
   audio,
-  phase,
-  result,
-  errorMessage,
-  isBusy,
   testResults,
   onDeleteResult,
-  onArmTest,
-  onStartAnotherTest,
 }: TestWorkspacePanelProps) => {
   const {
     videoDevices,
@@ -76,12 +34,9 @@ export const TestWorkspacePanel = ({
     selectedVideoDeviceId,
     selectedAudioDeviceId,
     error,
-    canContinue,
     setSelectedVideoDeviceId,
     setSelectedAudioDeviceId,
   } = media
-
-  const statusText = getStatusText(phase, result, errorMessage)
 
   return (
     <Stack gap={5}>
@@ -150,42 +105,6 @@ export const TestWorkspacePanel = ({
         />
         <MicThresholdControl threshold={micThreshold} onThresholdChange={onMicThresholdChange} />
       </Stack>
-
-      <Flex
-        direction={{ base: 'column', sm: 'row' }}
-        gap={3}
-        align={{ base: 'stretch', sm: 'center' }}
-        justify="space-between"
-      >
-        {statusText !== null && (
-          <Text
-            color={phase === 'armed' ? 'white' : 'whiteAlpha.800'}
-            fontSize="sm"
-            fontWeight={phase === 'armed' ? 600 : 400}
-            lineHeight="1.5"
-            flex="1"
-          >
-            {statusText}
-          </Text>
-        )}
-
-        <Flex gap={2} justify={{ base: 'stretch', sm: 'flex-end' }}>
-          {(phase === 'complete' || phase === 'failed') && (
-            <Button variant="emphasis" disabled={isBusy} onClick={onStartAnotherTest}>
-              Start another test
-            </Button>
-          )}
-          {(phase === 'idle' || phase === 'armed') && (
-            <Button
-              variant="emphasis"
-              disabled={isBusy || !canContinue || phase === 'armed'}
-              onClick={onArmTest}
-            >
-              {phase === 'armed' ? 'Waiting for click…' : 'Run test'}
-            </Button>
-          )}
-        </Flex>
-      </Flex>
 
       <TestResults results={testResults} onDeleteResult={onDeleteResult} />
     </Stack>

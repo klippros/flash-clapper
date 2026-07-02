@@ -23,8 +23,9 @@ export const useTestWorkspace = (
     active: stream !== null,
   })
 
-  const { phase, flashVisible, result, errorMessage, armTest, startAnotherTest } = latencyTest
-  const isBusy = phase === 'detecting'
+  const { phase, result, errorMessage, armTest, startAnotherTest } = latencyTest
+  const isTestActive = phase === 'armed' || phase === 'detecting'
+  const isBusy = isTestActive
   const isGranted = permissionState === 'granted'
 
   useEffect(() => {
@@ -56,10 +57,10 @@ export const useTestWorkspace = (
     audio,
     brightness,
     phase,
-    flashVisible,
     result,
     errorMessage,
     isBusy,
+    isTestActive,
     isGranted,
     armTest,
     handleStartAnotherTest,

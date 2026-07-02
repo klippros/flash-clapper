@@ -54,13 +54,13 @@ const introTips: IntroTip[] = [
 ]
 
 export const TestIntro = ({ media, onContinue }: TestIntroProps) => {
-  const { permissionState, error, requestAccess } = media
+  const { permissionState, error, hasRequiredDevices, requestAccess, refreshDevices } = media
 
   useEffect(() => {
-    if (permissionState === 'granted') {
+    if (permissionState === 'granted' && hasRequiredDevices) {
       onContinue()
     }
-  }, [onContinue, permissionState])
+  }, [hasRequiredDevices, onContinue, permissionState])
 
   return (
     <Stack gap={8} maxW="720px" w="full" mx="auto">
@@ -133,6 +133,28 @@ export const TestIntro = ({ media, onContinue }: TestIntroProps) => {
           <Flex justify="center">
             <Button variant="emphasis" onClick={() => void requestAccess()}>
               Try again
+            </Button>
+          </Flex>
+        </Stack>
+      )}
+
+      {permissionState === 'granted' && !hasRequiredDevices && (
+        <Stack gap={3}>
+          <Box
+            borderWidth="1px"
+            borderColor="red.400"
+            borderRadius="lg"
+            bg="whiteAlpha.50"
+            px={4}
+            py={3}
+          >
+            <Text color="whiteAlpha.900" fontSize="sm" lineHeight="1.55">
+              {error ?? 'No camera or microphone was found. Connect a device and try again.'}
+            </Text>
+          </Box>
+          <Flex justify="center">
+            <Button variant="emphasis" onClick={() => void refreshDevices()}>
+              Check again
             </Button>
           </Flex>
         </Stack>

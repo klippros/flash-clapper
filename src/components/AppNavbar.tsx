@@ -13,7 +13,7 @@ export const AppNavbar = () => (
   <HStack as="nav" gap={6} flexShrink={0} aria-label="Main">
     <Link asChild>
       <NavLink to="/" end style={navLinkStyle}>
-        Test Latency
+        Testing
       </NavLink>
     </Link>
     <Link asChild>
