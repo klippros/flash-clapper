@@ -1,8 +1,11 @@
 import { Button, Flex, Stack, Text } from '@chakra-ui/react'
+import { useState } from 'react'
 import { useTestWorkspace } from '../../hooks/useTestWorkspace'
 import type { useMediaDevices } from '../../hooks/useMediaDevices'
+import { buildSyncRecommendations } from '../../lib/syncRecommendations'
 import type { TestResult } from '../../types/latency'
 import { FlashOverlay } from '../FlashOverlay'
+import { SyncRecommendations } from '../TestResults/SyncRecommendations'
 import { TestWorkspacePanel } from './TestWorkspacePanel'
 
 export interface TestWorkspaceProps {
@@ -25,6 +28,8 @@ export const TestWorkspace = ({
   onBack,
 }: TestWorkspaceProps) => {
   const workspace = useTestWorkspace(media, micThreshold, onTestComplete)
+  const [showSyncRecommendations, setShowSyncRecommendations] = useState(false)
+  const syncRecommendations = buildSyncRecommendations({ results: testResults })
 
   return (
     <>
@@ -56,11 +61,29 @@ export const TestWorkspace = ({
           </Text>
         )}
 
-        <Flex justify="flex-start">
+        <Flex gap={3} w="full" justify="space-between" align="center">
           <Button variant="cancel" disabled={workspace.isBusy} onClick={onBack}>
             Back
           </Button>
+
+          {syncRecommendations !== null && (
+            <Button
+              variant="cancel"
+              disabled={workspace.isBusy}
+              onClick={() => {
+                setShowSyncRecommendations((visible) => !visible)
+              }}
+            >
+              {showSyncRecommendations
+                ? 'Hide streaming sync settings'
+                : 'Show streaming sync settings'}
+            </Button>
+          )}
         </Flex>
+
+        {showSyncRecommendations && syncRecommendations !== null && (
+          <SyncRecommendations recommendations={syncRecommendations} />
+        )}
       </Stack>
     </>
   )
