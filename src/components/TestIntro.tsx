@@ -112,7 +112,7 @@ export const TestIntro = ({ media, onContinue }: TestIntroProps) => {
       {permissionState === 'idle' && (
         <Flex justify="center">
           <Button variant="emphasis" size="lg" onClick={() => void requestAccess()}>
-            Allow camera and microphone
+            Allow access to camera and microphone
           </Button>
         </Flex>
       )}
