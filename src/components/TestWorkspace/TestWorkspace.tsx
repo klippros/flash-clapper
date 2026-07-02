@@ -84,9 +84,7 @@ export const TestWorkspace = ({
                   setShowSyncRecommendations((visible) => !visible)
                 }}
               >
-                {showSyncRecommendations
-                  ? 'Hide streaming sync settings'
-                  : 'Show streaming sync settings'}
+                {showSyncRecommendations ? 'Hide sync settings' : 'Show sync settings'}
               </Button>
             )}
 
