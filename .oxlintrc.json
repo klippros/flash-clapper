@@ -45,6 +45,7 @@
     "import/exports-last": "off",
     "import/no-unassigned-import": "off",
     "eslint/no-duplicate-imports": "off",
-    "promise/avoid-new": "off"
+    "promise/avoid-new": "off",
+    "react/iframe-missing-sandbox": "off"
   }
 }
